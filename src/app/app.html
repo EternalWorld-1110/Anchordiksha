@@ -1,2 +1,17 @@
 <app-navbar />
 <router-outlet />
+
+@if (!isAdminRoute()) {
+  @defer (on immediate) {
+    <app-floating-mic
+      [isPlaying]="isVoicePlaying()"
+      (micClicked)="toggleGlobalVoice()" />
+  }
+  <audio
+    #globalVoiceAudio
+    [src]="voiceAudioUrl()"
+    preload="none"
+    (play)="isVoicePlaying.set(true)"
+    (pause)="isVoicePlaying.set(false)"
+    (ended)="isVoicePlaying.set(false)"></audio>
+}
