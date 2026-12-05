@@ -1,25 +1,42 @@
-<div class="min-h-screen bg-[#050505] text-white p-8 font-sans">
-  
+<div class="min-h-screen bg-[#050505] text-white p-6 md:p-8 font-sans">
+
   @if (!isLoggedIn()) {
-    <div class="max-w-md mx-auto mt-20 glass-morphism p-10 rounded-3xl border border-gold/30">
+    <div class="max-w-md mx-auto mt-16 md:mt-20 glass-morphism p-8 md:p-10 rounded-3xl border border-gold/30">
       <div class="text-3xl font-serif font-bold mb-8 luxury-text-gradient text-center">Admin Portal</div>
-      
+
       @if (loginStatus(); as status) {
-        <div [class]="status.type === 'error' ? 'bg-red-500/10 border-red-500/50 text-red-500' : 'bg-green-500/10 border-green-500/50 text-green-500'" class="p-4 rounded-xl border mb-6 text-xs text-center font-medium">
+        <div [class]="status.type === 'error' ? 'bg-red-500/10 border-red-500/50 text-red-400' : 'bg-green-500/10 border-green-500/50 text-green-400'"
+             class="p-4 rounded-xl border mb-6 text-xs text-center font-medium">
           {{ status.msg }}
         </div>
       }
 
       <form (ngSubmit)="login()" class="space-y-6">
         <div class="space-y-2">
-          <label for="admin-email" class="text-[10px] uppercase tracking-widest text-gold">Admin Email</label>
-          <input id="admin-email" type="email" [ngModel]="loginEmail()" (ngModelChange)="loginEmail.set($event)" name="email" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-all">
+          <label for="admin-email" class="text-[10px] uppercase tracking-widest text-gold">Username or Email</label>
+          <input id="admin-email"
+                 type="text"
+                 [ngModel]="loginEmail()"
+                 (ngModelChange)="loginEmail.set($event)"
+                 name="email"
+                 placeholder="Anchordiksha"
+                 required
+                 class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-all">
         </div>
         <div class="space-y-2">
           <label for="admin-password" class="text-[10px] uppercase tracking-widest text-gold">Access Password</label>
-          <input id="admin-password" type="password" [ngModel]="loginPassword()" (ngModelChange)="loginPassword.set($event)" name="password" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-all">
+          <input id="admin-password"
+                 type="password"
+                 [ngModel]="loginPassword()"
+                 (ngModelChange)="loginPassword.set($event)"
+                 name="password"
+                 placeholder="••••••••"
+                 required
+                 class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-gold outline-none transition-all">
         </div>
-        <button type="submit" [disabled]="isLoggingIn()" class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:bg-gold-light transition-all shadow-lg shadow-gold/20 disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2">
+        <button type="submit"
+                [disabled]="isLoggingIn()"
+                class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:bg-gold-light transition-all shadow-lg shadow-gold/20 disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2">
           @if (isLoggingIn()) {
             <mat-icon class="animate-spin text-sm">sync</mat-icon>
             Verifying...
@@ -28,29 +45,48 @@
           }
         </button>
       </form>
-      <p class="text-[10px] text-gray-500 mt-6 text-center tracking-widest">diksha&#64;anchor.com / luxury2024</p>
+      <p class="text-[10px] text-gray-500 mt-6 text-center uppercase tracking-widest">Authorized Access Only</p>
     </div>
   } @else {
-    <div class="max-w-5xl mx-auto">
-      <div class="text-center mb-16">
-        <h1 class="text-5xl font-serif font-bold luxury-text-gradient mb-4">Registry Dashboard</h1>
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-14">
+        <h1 class="text-4xl md:text-5xl font-serif font-bold luxury-text-gradient mb-3">Registry Dashboard</h1>
         <p class="text-gray-400 text-xs uppercase tracking-[0.4em] font-medium">Strategic Event Orchestration</p>
-        
-        <div class="flex justify-center flex-wrap gap-4 mt-8">
-          <button (click)="activeTab.set('bookings')" [class]="activeTab() === 'bookings' ? 'bg-gold text-black' : 'bg-white/5'" class="px-8 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all">
+
+        <div class="flex justify-center flex-wrap gap-3 mt-8">
+          <button type="button"
+                  (click)="activeTab.set('bookings')"
+                  [class]="activeTab() === 'bookings' ? 'bg-gold text-black' : 'bg-white/5 text-white'"
+                  class="px-7 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
             Bookings
           </button>
-          <button (click)="activeTab.set('gallery')" [class]="activeTab() === 'gallery' ? 'bg-gold text-black' : 'bg-white/5'" class="px-8 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all">
-            Gallery Settings
+          <button type="button"
+                  (click)="activeTab.set('gallery')"
+                  [class]="activeTab() === 'gallery' ? 'bg-gold text-black' : 'bg-white/5 text-white'"
+                  class="px-7 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
+            Video &amp; Gallery Studio
           </button>
-          <button (click)="activeTab.set('admins')" [class]="activeTab() === 'admins' ? 'bg-gold text-black' : 'bg-white/5'" class="px-8 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all">
+          <button type="button"
+                  (click)="activeTab.set('social')"
+                  [class]="activeTab() === 'social' ? 'bg-gold text-black' : 'bg-white/5 text-white'"
+                  class="px-7 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
+            Social Proof &amp; Voice
+          </button>
+          <button type="button"
+                  (click)="activeTab.set('admins')"
+                  [class]="activeTab() === 'admins' ? 'bg-gold text-black' : 'bg-white/5 text-white'"
+                  class="px-7 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
             Manage Admins
           </button>
-          <button (click)="loadAllData()" class="flex items-center gap-2 px-6 py-3 glass-morphism rounded-full hover:text-gold transition-all group">
+          <button type="button"
+                  (click)="loadAllData()"
+                  class="flex items-center gap-2 px-6 py-3 glass-morphism rounded-full hover:text-gold transition-all group whitespace-nowrap">
             <mat-icon class="group-hover:rotate-180 transition-transform duration-500">refresh</mat-icon>
             <span class="text-[10px] font-bold uppercase tracking-widest">Refresh</span>
           </button>
-          <button (click)="logout()" class="px-8 py-3 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all">
+          <button type="button"
+                  (click)="logout()"
+                  class="px-7 py-3 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all whitespace-nowrap">
             Exit
           </button>
         </div>
@@ -80,11 +116,11 @@
 
               <div class="flex gap-2">
                 @if (booking.status === 'booked') {
-                  <button (click)="updateStatus(booking, 'completed')" class="px-4 py-2 bg-green-500/10 text-green-500 text-[10px] font-bold uppercase tracking-widest rounded-lg hover:bg-green-500 hover:text-black transition-all">
+                  <button type="button" (click)="updateStatus(booking, 'completed')" class="px-4 py-2 bg-green-500/10 text-green-500 text-[10px] font-bold uppercase tracking-widest rounded-lg hover:bg-green-500 hover:text-black transition-all">
                     Mark Completed
                   </button>
                 }
-                <button (click)="deleteBooking(booking.id!)" class="p-3 bg-red-500/10 text-red-500 rounded-lg hover:bg-red-500 hover:text-black transition-all">
+                <button type="button" (click)="deleteBooking(booking.id!)" class="p-3 bg-red-500/10 text-red-500 rounded-lg hover:bg-red-500 hover:text-black transition-all">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>
@@ -98,77 +134,314 @@
         </div>
       }
 
-      <!-- Gallery Tab -->
+      <!-- Video & Gallery Studio Tab -->
       @if (activeTab() === 'gallery') {
         <div class="space-y-12">
-          <!-- Add New Image -->
-          <div class="glass-morphism p-10 rounded-3xl border border-gold/20">
-            <h2 class="text-2xl font-serif font-bold mb-8">Featured Gallery Expansion</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-              <div class="space-y-4">
-                <label for="img-file-upload" class="text-[10px] uppercase tracking-widest text-gold block">Upload Image File</label>
-                <div class="relative group">
-                  <input id="img-file-upload" type="file" (change)="onFileSelected($event)" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-                  <div class="w-full bg-white/5 border-2 border-dashed border-white/10 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 group-hover:border-gold/50 transition-all">
-                    <mat-icon class="text-3xl text-gray-400 group-hover:text-gold transition-colors">
-                      {{ isUploading() ? 'sync' : 'cloud_upload' }}
-                    </mat-icon>
-                    <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest text-center">
-                      {{ isUploading() ? 'Syncing to Server...' : 'Click or Drop to Upload Photo' }}
-                    </span>
+          <!-- Add / Edit Video & Media Card -->
+          <div class="glass-morphism p-6 md:p-10 rounded-3xl border border-gold/25">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 class="text-2xl font-serif font-bold">
+                  {{ editingItemId() ? 'Edit Portfolio Video / Media' : 'Add MP4 Video or Stage Photo' }}
+                </h2>
+                <p class="text-xs text-gray-400 mt-1">
+                  Host original MP4 videos directly via Supabase Storage for native playback with zero external Instagram redirects.
+                </p>
+              </div>
+              @if (editingItemId()) {
+                <button type="button"
+                        (click)="cancelEdit()"
+                        class="px-5 py-2 rounded-full border border-white/20 text-xs uppercase tracking-widest hover:border-gold hover:text-gold transition-colors self-start">
+                  Cancel Edit
+                </button>
+              }
+            </div>
+
+            @if (galleryStatus(); as status) {
+              <div [class]="status.type === 'error' ? 'bg-red-500/10 border-red-500/40 text-red-400' : 'bg-green-500/10 border-green-500/40 text-green-400'"
+                   class="p-4 rounded-xl border mb-6 text-xs font-medium">
+                {{ status.msg }}
+              </div>
+            }
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+              <!-- Left Column: Uploads -->
+              <div class="lg:col-span-5 space-y-6">
+                <!-- Video Upload -->
+                <div class="space-y-2">
+                  <label for="img-file-upload" class="text-[10px] uppercase tracking-widest text-gold block">
+                    Upload MP4 Video or Image File
+                  </label>
+                  <div class="relative group">
+                    <input id="img-file-upload"
+                           type="file"
+                           (change)="onVideoFileSelected($event)"
+                           accept="video/mp4,video/webm,video/quicktime,image/*"
+                           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                    <div class="w-full bg-white/5 border-2 border-dashed border-white/15 rounded-2xl p-6 flex flex-col items-center justify-center gap-2 group-hover:border-gold/50 transition-all">
+                      <mat-icon class="text-3xl text-gold/80">
+                        {{ isUploading() ? 'sync' : 'movie' }}
+                      </mat-icon>
+                      <span class="text-xs text-white font-semibold text-center">
+                        {{ isUploading() ? 'Uploading MP4 to Supabase Storage...' : 'Click or Drop MP4 Video / Photo' }}
+                      </span>
+                      <span class="text-[11px] text-gray-400 text-center">
+                        Supports 16:9 widescreen &amp; 9:16 vertical mobile MP4
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Custom Thumbnail Upload -->
+                <div class="space-y-2">
+                  <label for="thumb-file-upload" class="text-[10px] uppercase tracking-widest text-gold block">
+                    Upload Custom Thumbnail (Auto-Compressed)
+                  </label>
+                  <div class="relative group">
+                    <input id="thumb-file-upload"
+                           type="file"
+                           (change)="onThumbnailFileSelected($event)"
+                           accept="image/*"
+                           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                    <div class="w-full bg-white/5 border border-dashed border-white/15 rounded-2xl p-4 flex items-center justify-center gap-3 group-hover:border-gold/50 transition-all">
+                      <mat-icon class="text-gold/80">
+                        {{ isUploadingThumb() ? 'sync' : 'add_photo_alternate' }}
+                      </mat-icon>
+                      <span class="text-xs text-gray-300 font-medium">
+                        {{ isUploadingThumb() ? 'Compressing & Uploading Thumbnail...' : 'Upload Custom Preview Image' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Preset Thumbnail Quick Picker -->
+                <div class="space-y-2">
+                  <div class="text-[10px] uppercase tracking-widest text-gold">Or Select Studio Thumbnail</div>
+                  <div class="grid grid-cols-4 gap-2">
+                    @for (preset of presetThumbnails; track preset.url) {
+                      <button type="button"
+                              (click)="updateFormField('thumbnail_url', preset.url)"
+                              [title]="preset.label"
+                              [class]="newImage().thumbnail_url === preset.url ? 'border-gold ring-1 ring-gold' : 'border-white/10 opacity-70 hover:opacity-100'"
+                              class="aspect-video rounded-lg overflow-hidden border bg-black transition-all">
+                        <img [src]="preset.url" [alt]="preset.label" referrerpolicy="no-referrer" class="w-full h-full object-cover">
+                      </button>
+                    }
                   </div>
                 </div>
               </div>
 
-              <div class="space-y-6">
-                <div class="space-y-2">
-                  <label for="img-title" class="text-[10px] uppercase tracking-widest text-gold block">Image Title / Description</label>
-                  <input id="img-title" type="text" [ngModel]="newImage().title" (ngModelChange)="newImage.set({...newImage(), title: $event})" placeholder="Grand Entrance Decor" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
+              <!-- Right Column: Metadata & Pre-Publish Live Preview -->
+              <div class="lg:col-span-7 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label for="img-title" class="text-[10px] uppercase tracking-widest text-gold block">Video / Media Title</label>
+                    <input id="img-title"
+                           type="text"
+                           [ngModel]="newImage().title"
+                           (ngModelChange)="updateFormField('title', $event)"
+                           placeholder="Grand Ballroom Wedding Reception"
+                           class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label for="img-category" class="text-[10px] uppercase tracking-widest text-gold block">Category</label>
+                    <select id="img-category"
+                            [ngModel]="newImage().category"
+                            (ngModelChange)="updateFormField('category', $event)"
+                            class="w-full bg-[#111] border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+                      @for (cat of videoCategories; track cat) {
+                        <option [value]="cat">{{ cat }}</option>
+                      }
+                    </select>
+                  </div>
                 </div>
-                <div class="space-y-2">
-                  <label for="img-url-display" class="text-[10px] uppercase tracking-widest text-gold block">Generated Path (Read-only)</label>
-                  <input id="img-url-display" type="text" [value]="newImage().url" readonly placeholder="Awaiting file upload..." class="w-full bg-black/20 border border-white/5 text-gray-400 rounded-xl px-4 py-3 outline-none cursor-not-allowed text-xs italic">
+
+                <div class="space-y-1.5">
+                  <label for="img-desc" class="text-[10px] uppercase tracking-widest text-gold block">Description</label>
+                  <textarea id="img-desc"
+                            rows="2"
+                            [ngModel]="newImage().description"
+                            (ngModelChange)="updateFormField('description', $event)"
+                            placeholder="Brief editorial description of this event moment..."
+                            class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label for="img-url-display" class="text-[10px] uppercase tracking-widest text-gold block">Hosted MP4 / Media URL</label>
+                    <input id="img-url-display"
+                           type="text"
+                           [ngModel]="newImage().url"
+                           (ngModelChange)="updateFormField('url', $event)"
+                           placeholder="Uploaded Supabase Storage MP4 URL"
+                           class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-gold text-xs">
+                    @if (hasInstagramLink(newImage().url)) {
+                      <p class="text-[11px] text-amber-400">
+                        Instagram URL detected — please upload its original MP4 video file so visitors can play it natively on site.
+                      </p>
+                    }
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label for="thumb-url-display" class="text-[10px] uppercase tracking-widest text-gold block">Thumbnail Image URL</label>
+                    <input id="thumb-url-display"
+                           type="text"
+                           [ngModel]="newImage().thumbnail_url"
+                           (ngModelChange)="updateFormField('thumbnail_url', $event)"
+                           placeholder="Custom thumbnail URL"
+                           class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-4 py-3 outline-none focus:border-gold text-xs">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                  <div class="space-y-1.5">
+                    <label for="img-aspect" class="text-[10px] uppercase tracking-widest text-gold block">Video Format</label>
+                    <select id="img-aspect"
+                            [ngModel]="newImage().aspect_ratio"
+                            (ngModelChange)="updateFormField('aspect_ratio', $event)"
+                            class="w-full bg-[#111] border border-white/10 rounded-xl px-4 py-2.5 text-xs outline-none focus:border-gold">
+                      <option value="16:9">16:9 Widescreen</option>
+                      <option value="9:16">9:16 Vertical Mobile</option>
+                    </select>
+                  </div>
+
+                  <label class="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:border-gold/40">
+                    <input type="checkbox"
+                           [ngModel]="newImage().is_featured"
+                           (ngModelChange)="updateFormField('is_featured', $event)"
+                           class="accent-[#D4AF37] w-4 h-4">
+                    <span class="text-xs font-medium text-white">Featured Showreel</span>
+                  </label>
+
+                  <label class="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:border-gold/40">
+                    <input type="checkbox"
+                           [ngModel]="newImage().is_published"
+                           (ngModelChange)="updateFormField('is_published', $event)"
+                           class="accent-[#D4AF37] w-4 h-4">
+                    <span class="text-xs font-medium text-white">Published Live</span>
+                  </label>
+                </div>
+
+                <!-- Live Pre-Publish Preview Box -->
+                <div class="rounded-2xl border border-white/10 bg-black/60 p-4 space-y-3">
+                  <div class="flex items-center justify-between text-[11px] uppercase tracking-widest text-gold font-bold">
+                    <span>Pre-Publish Preview</span>
+                    <button type="button"
+                            (click)="showPreviewModal.set(!showPreviewModal())"
+                            class="text-white/75 hover:text-gold underline">
+                      {{ showPreviewModal() ? 'Show Thumbnail' : 'Test Video Playback' }}
+                    </button>
+                  </div>
+
+                  <div class="rounded-xl overflow-hidden bg-black border border-white/10 flex items-center justify-center"
+                       [class]="newImage().aspect_ratio === '9:16' ? 'aspect-[9/16] max-h-72 mx-auto' : 'aspect-video w-full'">
+                    @if (showPreviewModal() && newImage().url && isVideoItem(newImage())) {
+                      <video [src]="newImage().url"
+                             [poster]="getThumbnailPreview(newImage())"
+                             controls
+                             playsinline
+                             class="w-full h-full object-contain bg-black"></video>
+                    } @else {
+                      <img [src]="getThumbnailPreview(newImage())"
+                           [alt]="newImage().title || 'Thumbnail preview'"
+                           referrerPolicy="no-referrer"
+                           class="w-full h-full object-cover">
+                    }
+                  </div>
                 </div>
               </div>
             </div>
-            
-            <button (click)="addImage()" [disabled]="isUploading() || !newImage().url || !newImage().title" class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:shadow-gold/20 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition-all">
-              @if (isUploading()) {
-                Processing Upload...
+
+            <button type="button"
+                    (click)="saveGalleryItem()"
+                    [disabled]="isUploading() || isUploadingThumb() || isSavingGallery() || !newImage().url || !newImage().title"
+                    class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:bg-gold-light shadow-lg shadow-gold/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all">
+              @if (isSavingGallery()) {
+                Saving Portfolio Item...
+              } @else if (editingItemId()) {
+                Update Portfolio Video / Media
               } @else {
-                Finalize & Post to Gallery
+                Save &amp; Publish to Gallery
               }
             </button>
           </div>
 
-          <!-- Existing Images -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            @for (img of gallery(); track img.id) {
-              <div class="glass-morphism rounded-2xl overflow-hidden border border-white/5 group">
-                <div class="aspect-[16/9] relative">
-                  <img [src]="img.url" [alt]="img.title" class="w-full h-full object-cover">
-                </div>
-                <div class="p-6 space-y-4 bg-white/5">
-                  <div class="flex justify-between items-start">
-                    <div>
-                      <div class="text-[10px] uppercase tracking-widest text-gold font-bold mb-1">Moment Title</div>
-                      <div class="font-serif text-lg">{{ img.title }}</div>
-                    </div>
-                    <div class="flex gap-1">
-                      <button (click)="updateImageOrder(img, 'up')" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Move Up"><mat-icon class="scale-90">keyboard_arrow_up</mat-icon></button>
-                      <button (click)="updateImageOrder(img, 'down')" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Move Down"><mat-icon class="scale-90">keyboard_arrow_down</mat-icon></button>
+          <!-- Existing Portfolio Videos & Photos -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-serif font-bold text-white">Managed Portfolio Library ({{ gallery().length }})</h3>
+              <span class="text-xs text-gray-400">Reorder, feature, preview, edit, or publish/unpublish</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              @for (img of gallery(); track img.id ?? img.url) {
+                <div class="glass-morphism rounded-2xl overflow-hidden border border-white/10 group flex flex-col justify-between">
+                  <div class="aspect-[16/9] relative bg-black">
+                    <img [src]="getThumbnailPreview(img)"
+                         [alt]="img.title"
+                         loading="lazy"
+                         referrerPolicy="no-referrer"
+                         class="w-full h-full object-cover object-top">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                    <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs">
+                      <span class="text-gold font-semibold uppercase tracking-wider">
+                        {{ img.category || 'Wedding Events' }} · {{ img.aspect_ratio || '9:16' }}
+                      </span>
+                      <span [class]="img.is_published !== false ? 'text-emerald-400' : 'text-amber-400'" class="font-bold uppercase tracking-widest text-[10px]">
+                        {{ img.is_published !== false ? 'Published' : 'Draft' }}
+                      </span>
                     </div>
                   </div>
-                  
-                  <div class="pt-4 border-t border-white/10 flex justify-end">
-                    <button (click)="deleteImage(img.id!)" class="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 active:scale-95 transition-all text-xs font-bold uppercase tracking-widest shadow-lg shadow-red-600/20">
-                      <mat-icon class="scale-90">delete_forever</mat-icon>
-                      Delete Permanently
-                    </button>
+
+                  <div class="p-6 space-y-4 bg-white/[0.03] flex-1 flex flex-col justify-between">
+                    <div class="flex justify-between items-start gap-4">
+                      <div>
+                        <div class="font-serif text-lg text-white font-semibold">{{ img.title }}</div>
+                        @if (img.description) {
+                          <p class="text-xs text-gray-400 mt-1 line-clamp-2">{{ img.description }}</p>
+                        }
+                      </div>
+                      <div class="flex gap-1 shrink-0">
+                        <button type="button" (click)="updateImageOrder(img, 'up')" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Move Up"><mat-icon class="scale-90">keyboard_arrow_up</mat-icon></button>
+                        <button type="button" (click)="updateImageOrder(img, 'down')" class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Move Down"><mat-icon class="scale-90">keyboard_arrow_down</mat-icon></button>
+                      </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap gap-2">
+                        <button type="button"
+                                (click)="toggleItemFlag(img, 'is_featured')"
+                                [class]="img.is_featured ? 'bg-gold text-black border-gold' : 'bg-white/5 text-gray-300 border-white/15 hover:border-gold'"
+                                class="px-3 py-2 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center gap-1">
+                          <mat-icon class="scale-75">{{ img.is_featured ? 'star' : 'star_border' }}</mat-icon>
+                          <span>{{ img.is_featured ? 'Featured' : 'Feature' }}</span>
+                        </button>
+
+                        <button type="button"
+                                (click)="toggleItemFlag(img, 'is_published')"
+                                class="px-3 py-2 rounded-lg border border-white/15 bg-white/5 text-gray-200 hover:border-gold text-[10px] font-bold uppercase tracking-wider transition-colors">
+                          {{ img.is_published !== false ? 'Unpublish' : 'Publish' }}
+                        </button>
+
+                        <button type="button"
+                                (click)="editGalleryItem(img)"
+                                class="px-3 py-2 rounded-lg border border-white/15 bg-white/5 text-gold hover:bg-gold hover:text-black text-[10px] font-bold uppercase tracking-wider transition-colors">
+                          Edit
+                        </button>
+                      </div>
+
+                      <button type="button"
+                              (click)="deleteImage(img)"
+                              class="px-3 py-2 bg-red-600/90 text-white rounded-lg hover:bg-red-700 transition-colors text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                        <mat-icon class="scale-75">delete_forever</mat-icon>
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            }
+              }
+            </div>
           </div>
         </div>
       }
@@ -176,29 +449,27 @@
       <!-- Admin Management Tab -->
       @if (activeTab() === 'admins') {
         <div class="space-y-12">
-          <!-- Add New Admin -->
           <div class="glass-morphism p-10 rounded-3xl border border-gold/20">
             <h2 class="text-2xl font-serif font-bold mb-8">Authorize New Administrator</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
               <div class="space-y-2">
                 <label for="admin-name" class="text-[10px] uppercase tracking-widest text-gold block">Full Name</label>
-                <input id="admin-name" type="text" [ngModel]="newAdmin().name" (ngModelChange)="newAdmin.set({...newAdmin(), name: $event})" placeholder="John Doe" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
+                <input id="admin-name" type="text" [ngModel]="newAdmin().name" (ngModelChange)="setNewAdminField('name', $event)" placeholder="John Doe" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
               </div>
               <div class="space-y-2">
-                <label for="admin-email" class="text-[10px] uppercase tracking-widest text-gold block">Email Address</label>
-                <input id="admin-email" type="email" [ngModel]="newAdmin().email" (ngModelChange)="newAdmin.set({...newAdmin(), email: $event})" placeholder="admin@example.com" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
+                <label for="admin-email-new" class="text-[10px] uppercase tracking-widest text-gold block">Email Address</label>
+                <input id="admin-email-new" type="email" [ngModel]="newAdmin().email" (ngModelChange)="setNewAdminField('email', $event)" placeholder="admin@example.com" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
               </div>
               <div class="space-y-2">
-                <label for="admin-password" class="text-[10px] uppercase tracking-widest text-gold block">Secure Password</label>
-                <input id="admin-password" type="password" [ngModel]="newAdmin().password" (ngModelChange)="newAdmin.set({...newAdmin(), password: $event})" placeholder="••••••••" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
+                <label for="admin-password-new" class="text-[10px] uppercase tracking-widest text-gold block">Secure Password</label>
+                <input id="admin-password-new" type="password" [ngModel]="newAdmin().password" (ngModelChange)="setNewAdminField('password', $event)" placeholder="••••••••" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-gold">
               </div>
             </div>
-            <button (click)="addAdmin()" class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:shadow-gold/20 shadow-lg">
+            <button type="button" (click)="addAdmin()" class="w-full bg-gold text-black py-4 rounded-xl font-bold uppercase tracking-widest hover:shadow-gold/20 shadow-lg">
               Grant Admin Access
             </button>
           </div>
 
-          <!-- Active Admins -->
           <div class="grid gap-4">
             @for (adm of adminAccounts(); track adm.id) {
               <div class="glass-morphism p-6 rounded-2xl border border-white/5 flex justify-between items-center">
@@ -206,11 +477,282 @@
                   <div class="font-bold tracking-tight">{{ adm.name }}</div>
                   <div class="text-xs text-gray-500">{{ adm.email }}</div>
                 </div>
-                <button (click)="deleteAdmin(adm.id!)" class="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors">
+                <button type="button" (click)="deleteAdmin(adm.id!)" class="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors">
                   <mat-icon>person_remove</mat-icon>
                 </button>
               </div>
             }
+          </div>
+        </div>
+      }
+
+      <!-- Social Proof & Voice Intro Tab -->
+      @if (activeTab() === 'social') {
+        <div class="space-y-12">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-3xl font-serif font-bold luxury-text-gradient">Social Proof &amp; Voice Intro</h2>
+              <p class="text-xs text-gray-400 mt-1">Manage testimonials, venues/brands strip, press awards, and Diksha’s welcome audio shown on the homepage.</p>
+            </div>
+            <button type="button"
+                    (click)="resetSocialProofDefaults()"
+                    class="px-5 py-2.5 rounded-full border border-white/15 bg-white/5 text-gray-300 hover:border-gold hover:text-gold text-[10px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap self-start sm:self-auto">
+              Reset Starter Defaults
+            </button>
+          </div>
+
+          @if (socialStatus(); as s) {
+            <div [class]="s.type === 'error' ? 'bg-red-500/10 border-red-500/40 text-red-300' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'"
+                 class="p-4 rounded-xl border text-xs font-medium">
+              {{ s.msg }}
+            </div>
+          }
+
+          <!-- 1. Voice Intro Audio Manager -->
+          <div class="glass-morphism p-6 md:p-8 rounded-3xl border border-gold/25 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-[10px] uppercase tracking-[0.35em] text-gold font-bold">Hero Audio Button</div>
+                <h3 class="text-2xl font-serif font-bold mt-1">Voice Welcome Intro</h3>
+              </div>
+              <label class="inline-flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer">
+                <input type="checkbox"
+                       [ngModel]="socialProof().voiceIntro.enabled"
+                       (ngModelChange)="updateVoiceField('enabled', $event)"
+                       class="accent-[#D4AF37] w-4 h-4">
+                <span>Show button on homepage</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-2">
+                <label for="voice-title" class="text-[10px] uppercase tracking-widest text-gold block">Button Label</label>
+                <input id="voice-title"
+                       type="text"
+                       [ngModel]="socialProof().voiceIntro.title"
+                       (ngModelChange)="updateVoiceField('title', $event)"
+                       placeholder="Hear Diksha’s Voice"
+                       class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="voice-url" class="text-[10px] uppercase tracking-widest text-gold block">Direct Audio URL (MP3 / M4A / WAV)</label>
+                <input id="voice-url"
+                       type="text"
+                       [ngModel]="socialProof().voiceIntro.audio_url"
+                       (ngModelChange)="updateVoiceField('audio_url', $event)"
+                       placeholder="https://... or upload below"
+                       class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="px-5 py-3 rounded-xl bg-white/5 border border-gold/40 text-gold hover:bg-gold hover:text-black text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-colors flex items-center gap-2">
+                <mat-icon class="scale-75">{{ isUploadingVoice() ? 'sync' : 'upload_file' }}</mat-icon>
+                <span>{{ isUploadingVoice() ? 'Uploading...' : 'Upload Audio Clip' }}</span>
+                <input type="file" accept="audio/*" (change)="onVoiceFileSelected($event)" class="hidden">
+              </label>
+
+              <button type="button"
+                      (click)="saveVoiceIntro()"
+                      class="px-6 py-3 rounded-xl bg-gold text-black text-[10px] font-bold uppercase tracking-widest hover:bg-gold-light transition-colors">
+                Save Voice Settings
+              </button>
+
+              @if (socialProof().voiceIntro.audio_url) {
+                <button type="button"
+                        (click)="clearVoiceAudio()"
+                        class="px-4 py-3 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white text-[10px] font-bold uppercase tracking-widest transition-colors">
+                  Remove Audio
+                </button>
+              }
+            </div>
+
+            @if (socialProof().voiceIntro.audio_url) {
+              <div class="pt-2">
+                <audio controls [src]="socialProof().voiceIntro.audio_url" class="w-full max-w-md"></audio>
+              </div>
+            }
+          </div>
+
+          <!-- 2. Testimonials Manager -->
+          <div class="glass-morphism p-6 md:p-8 rounded-3xl border border-gold/25 space-y-6">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.35em] text-gold font-bold">Client Acclaim Carousel</div>
+              <h3 class="text-2xl font-serif font-bold mt-1">
+                {{ editingTestimonialId() ? 'Edit Testimonial' : 'Add Client Testimonial' }}
+              </h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-2">
+                <label for="t-name" class="text-[10px] uppercase tracking-widest text-gold block">Client / Planner Name *</label>
+                <input id="t-name" type="text" [ngModel]="testimonialForm().client_name" (ngModelChange)="updateTestimonialField('client_name', $event)" placeholder="Aarav & Meera Kapoor" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="t-role" class="text-[10px] uppercase tracking-widest text-gold block">Role / Event Type</label>
+                <input id="t-role" type="text" [ngModel]="testimonialForm().role" (ngModelChange)="updateTestimonialField('role', $event)" placeholder="Bride & Groom · Royal Sangeet" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="t-venue" class="text-[10px] uppercase tracking-widest text-gold block">Venue &amp; City</label>
+                <input id="t-venue" type="text" [ngModel]="testimonialForm().venue" (ngModelChange)="updateTestimonialField('venue', $event)" placeholder="Taj Palace, New Delhi" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="t-rating" class="text-[10px] uppercase tracking-widest text-gold block">Star Rating</label>
+                <select id="t-rating" [ngModel]="testimonialForm().rating" (ngModelChange)="updateTestimonialField('rating', +$event)" class="w-full bg-[#111] border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+                  <option [value]="5">5 Stars</option>
+                  <option [value]="4">4 Stars</option>
+                  <option [value]="3">3 Stars</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label for="t-quote" class="text-[10px] uppercase tracking-widest text-gold block">Testimonial Quote *</label>
+              <textarea id="t-quote" rows="3" [ngModel]="testimonialForm().quote" (ngModelChange)="updateTestimonialField('quote', $event)" placeholder="Share the client's exact words..." class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <button type="button" (click)="saveTestimonial()" class="px-7 py-3 rounded-xl bg-gold text-black text-[10px] font-bold uppercase tracking-widest hover:bg-gold-light transition-colors">
+                {{ editingTestimonialId() ? 'Update Testimonial' : 'Add Testimonial' }}
+              </button>
+              @if (editingTestimonialId()) {
+                <button type="button" (click)="cancelEditTestimonial()" class="px-5 py-3 rounded-xl bg-white/5 border border-white/15 text-gray-300 text-[10px] font-bold uppercase tracking-widest">
+                  Cancel
+                </button>
+              }
+            </div>
+
+            <div class="grid gap-4 pt-4 border-t border-white/10">
+              @for (t of socialProof().testimonials; track t.id) {
+                <div class="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="space-y-1 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-serif font-bold text-gold">{{ t.client_name }}</span>
+                      <span class="text-xs text-gray-400">· {{ t.role }}</span>
+                      @if (t.venue) {
+                        <span class="text-[10px] uppercase tracking-wider text-gray-500">({{ t.venue }})</span>
+                      }
+                      <span [class]="t.is_published !== false ? 'text-emerald-400' : 'text-amber-400'" class="text-[10px] uppercase tracking-widest font-bold ml-1">
+                        {{ t.is_published !== false ? 'Published' : 'Hidden' }}
+                      </span>
+                    </div>
+                    <p class="text-sm text-gray-300 italic">“{{ t.quote }}”</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" (click)="toggleTestimonialPublished(t)" class="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-[10px] uppercase tracking-wider text-gray-300 hover:border-gold hover:text-gold">
+                      {{ t.is_published !== false ? 'Hide' : 'Publish' }}
+                    </button>
+                    <button type="button" (click)="editTestimonial(t)" class="p-2 rounded-lg bg-white/5 text-gold hover:bg-gold hover:text-black transition-colors" aria-label="Edit testimonial">
+                      <mat-icon class="scale-75">edit</mat-icon>
+                    </button>
+                    <button type="button" (click)="deleteTestimonial(t.id)" class="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors" aria-label="Delete testimonial">
+                      <mat-icon class="scale-75">delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <p class="text-xs text-gray-500 italic">No testimonials yet. Add your first client quote above.</p>
+              }
+            </div>
+          </div>
+
+          <!-- 3. Venues, Brands & Celebrities Strip -->
+          <div class="glass-morphism p-6 md:p-8 rounded-3xl border border-gold/25 space-y-6">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.35em] text-gold font-bold">Scrolling Marquee Strip</div>
+              <h3 class="text-2xl font-serif font-bold mt-1">Venues, Brands &amp; Celebrities</h3>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input type="text"
+                     [ngModel]="partnerForm().name"
+                     (ngModelChange)="updatePartnerField('name', $event)"
+                     placeholder="e.g. Taj Palace New Delhi"
+                     aria-label="Venue, brand, or celebrity name"
+                     class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              <select [ngModel]="partnerForm().kind"
+                      (ngModelChange)="updatePartnerField('kind', $event)"
+                      aria-label="Highlight category"
+                      class="bg-[#111] border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+                <option value="Venue">Venue</option>
+                <option value="Brand">Brand</option>
+                <option value="Celebrity">Celebrity</option>
+              </select>
+              <button type="button" (click)="addPartner()" class="px-6 py-3 rounded-xl bg-gold text-black text-[10px] font-bold uppercase tracking-widest hover:bg-gold-light transition-colors whitespace-nowrap">
+                Add Item
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-2">
+              @for (p of socialProof().partners; track p.id) {
+                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 text-xs">
+                  <span class="font-serif text-white">{{ p.name }}</span>
+                  <span class="text-[9px] uppercase tracking-widest text-gold/80">{{ p.kind }}</span>
+                  <button type="button" (click)="deletePartner(p.id)" aria-label="Remove item" class="text-gray-400 hover:text-red-400 flex items-center">
+                    <mat-icon class="scale-75">close</mat-icon>
+                  </button>
+                </div>
+              } @empty {
+                <p class="text-xs text-gray-500 italic">No marquee items added yet.</p>
+              }
+            </div>
+          </div>
+
+          <!-- 4. Press & Awards Manager -->
+          <div class="glass-morphism p-6 md:p-8 rounded-3xl border border-gold/25 space-y-6">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.35em] text-gold font-bold">Honours &amp; Features</div>
+              <h3 class="text-2xl font-serif font-bold mt-1">
+                {{ editingAwardId() ? 'Edit Recognition' : 'Add Press Feature or Award' }}
+              </h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="space-y-2 md:col-span-1">
+                <label for="a-title" class="text-[10px] uppercase tracking-widest text-gold block">Award / Feature Title *</label>
+                <input id="a-title" type="text" [ngModel]="awardForm().title" (ngModelChange)="updateAwardField('title', $event)" placeholder="Best Luxury Wedding Emcee" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="a-issuer" class="text-[10px] uppercase tracking-widest text-gold block">Organization / Publication</label>
+                <input id="a-issuer" type="text" [ngModel]="awardForm().issuer" (ngModelChange)="updateAwardField('issuer', $event)" placeholder="Indian Wedding Awards" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+              <div class="space-y-2">
+                <label for="a-year" class="text-[10px] uppercase tracking-widest text-gold block">Year</label>
+                <input id="a-year" type="text" [ngModel]="awardForm().year" (ngModelChange)="updateAwardField('year', $event)" placeholder="2025" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" (click)="saveAward()" class="px-7 py-3 rounded-xl bg-gold text-black text-[10px] font-bold uppercase tracking-widest hover:bg-gold-light transition-colors">
+                {{ editingAwardId() ? 'Update Recognition' : 'Add Recognition' }}
+              </button>
+              @if (editingAwardId()) {
+                <button type="button" (click)="cancelEditAward()" class="px-5 py-3 rounded-xl bg-white/5 border border-white/15 text-gray-300 text-[10px] font-bold uppercase tracking-widest">
+                  Cancel
+                </button>
+              }
+            </div>
+
+            <div class="grid gap-3 pt-4 border-t border-white/10">
+              @for (a of socialProof().awards; track a.id) {
+                <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-4">
+                  <div>
+                    <div class="font-serif font-bold text-white">{{ a.title }}</div>
+                    <div class="text-xs text-gray-400">{{ a.issuer }} @if (a.year) { · <span class="text-gold">{{ a.year }}</span> }</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" (click)="editAward(a)" class="p-2 rounded-lg bg-white/5 text-gold hover:bg-gold hover:text-black transition-colors" aria-label="Edit award">
+                      <mat-icon class="scale-75">edit</mat-icon>
+                    </button>
+                    <button type="button" (click)="deleteAward(a.id)" class="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors" aria-label="Delete award">
+                      <mat-icon class="scale-75">delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <p class="text-xs text-gray-500 italic">No press features or awards added yet.</p>
+              }
+            </div>
           </div>
         </div>
       }

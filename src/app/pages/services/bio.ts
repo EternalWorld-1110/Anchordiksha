@@ -34,7 +34,7 @@ import { RouterLink } from '@angular/router';
 
             <div class="relative group">
               <div class="absolute -inset-4 bg-gold/10 rounded-3xl blur-2xl group-hover:bg-gold/20 transition-all"></div>
-              <img src="https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=1470&auto=format&fit=crop" alt="Diksha Chaudhary Portrait" class="relative rounded-3xl w-full h-[600px] object-cover border border-white/10 grayscale hover:grayscale-0 transition-all duration-1000 shadow-2xl">
+              <img src="/assets/aistudio/SaveClip.App_619231133_880155954733363_3631191840462281792_n_b09b1bf4.jpg" alt="Diksha Chaudhary Portrait" referrerPolicy="no-referrer" class="relative rounded-3xl w-full h-[600px] object-cover object-top border border-white/10 grayscale hover:grayscale-0 transition-all duration-1000 shadow-2xl">
               
               <div class="absolute -bottom-8 -left-8 glass-morphism p-8 rounded-2xl border border-gold/30">
                 <div class="text-4xl font-bold luxury-text-gradient mb-1">4000+</div>

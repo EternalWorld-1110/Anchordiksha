@@ -1,12 +1,32 @@
-import { Component, signal, computed, OnInit, PLATFORM_ID, inject, HostListener, AfterViewInit, ElementRef } from '@angular/core';
+import { Component, signal, computed, OnInit, OnDestroy, PLATFORM_ID, inject, HostListener, AfterViewInit, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ThreeHero } from '../../components/three-hero/three-hero';
 import { MatIconModule } from '@angular/material/icon';
 import { animate, stagger, inView } from 'motion';
-import { supabase, Booking, GalleryImage } from '../../supabase';
+import {
+  supabase,
+  Booking,
+  GalleryImage,
+  VIDEO_CATEGORIES,
+  GALLERY_LOCAL_ITEMS_KEY,
+  isVideoUrl,
+  isInstagramUrl,
+  enrichGalleryItem
+} from '../../supabase';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-
 import { RouterLink } from '@angular/router';
+import {
+  DEFAULT_GALLERY_ITEMS,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_PROFILE_URL
+} from '../../data/showcase-defaults';
+import {
+  DEFAULT_SOCIAL_PROOF,
+  SocialProofBundle,
+  TestimonialItem,
+  loadSocialProofBundle,
+  readLocalSocialProof
+} from '../../data/social-proof';
 
 @Component({
   selector: 'app-home',
@@ -18,22 +38,50 @@ import { RouterLink } from '@angular/router';
     '(mousemove)': 'onMouseMove($event)'
   }
 })
-export class Home implements OnInit, AfterViewInit {
+export class Home implements OnInit, AfterViewInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
-  private el = inject(ElementRef);
 
-  // Signals for state
+  @ViewChild('lightboxVideoEl') lightboxVideoEl?: ElementRef<HTMLVideoElement>;
+  @ViewChild('lightboxPlayerBox') lightboxPlayerBox?: ElementRef<HTMLDivElement>;
+  @ViewChild('voiceAudioEl') voiceAudioEl?: ElementRef<HTMLAudioElement>;
+
+  // Core portfolio & booking state
   dbStatus = signal<'connecting' | 'connected' | 'error' | 'disconnected'>('connecting');
   selectedDate = signal<Date | null>(null);
   bookings = signal<Booking[]>([]);
   isBookingModalOpen = signal(false);
   isSuccessModalOpen = signal(false);
-  isLightboxOpen = signal(false);
   isSubmitting = signal(false);
-  activeImage = signal<string | null>(null);
   isHabitModalOpen = signal(false);
-  currentCarouselIndex = signal(0);
+
+  // Featured & Gallery Video State
+  readonly videoCategories = ['All', ...VIDEO_CATEGORIES] as const;
+  selectedCategory = signal<string>('All');
+  galleryImages = signal<GalleryImage[]>(DEFAULT_GALLERY_ITEMS);
+  activeFeaturedIndex = signal(0);
+
+  // HTML5 Video Lightbox Modal State
+  isLightboxOpen = signal(false);
+  activeMedia = signal<GalleryImage | null>(null);
+  isLightboxPlaying = signal(false);
+  isLightboxMuted = signal(false);
+  isLightboxLoading = signal(false);
+  isLightboxError = signal(false);
+  lightboxCurrentTime = signal(0);
+  lightboxDuration = signal(0);
+
+  // Admin-managed Social Proof & Voice Intro State
+  socialProof = signal<SocialProofBundle>(DEFAULT_SOCIAL_PROOF);
+  activeTestimonialIndex = signal(0);
+  isVoicePlaying = signal(false);
+  voiceNotice = signal<string | null>(null);
+
+  readonly instagramHandle = INSTAGRAM_HANDLE;
+  readonly instagramProfileUrl = INSTAGRAM_PROFILE_URL;
+
+  private inViewCleanups: (() => void)[] = [];
+
   cursorPos = signal({ x: 0, y: 0 });
   timelineVisible = signal(false);
   blueprintVisible = signal(false);
@@ -51,24 +99,47 @@ export class Home implements OnInit, AfterViewInit {
     });
   }
 
-  // Carousel images
-  carouselImages = [
-    { 
-      url: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?q=80&w=1920&auto=format&fit=crop', 
-      title: 'The Elite Spotlight', 
-      subtitle: 'Captivating elite audiences with timeless elegance and cultural resonance.' 
-    },
-    { 
-      url: 'https://images.unsplash.com/photo-1514525253361-b83f859b73c0?q=80&w=1920&auto=format&fit=crop', 
-      title: 'Grand Canvas Orchestration', 
-      subtitle: 'Designing the atmosphere of luxury through voice and presence.' 
-    },
-    { 
-      url: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=1920&auto=format&fit=crop', 
-      title: 'The Cinematic Aura', 
-      subtitle: 'Igniting the spirit of grand celebrations across the Indian capital.' 
-    }
-  ];
+  publishedItems = computed(() =>
+    this.galleryImages()
+      .filter(item => item.is_published !== false && !isInstagramUrl(item.url))
+      .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+  );
+
+  featuredVideos = computed(() => {
+    const published = this.publishedItems();
+    const explicitlyFeatured = published.filter(item => item.is_featured && this.isVideoItem(item));
+    if (explicitlyFeatured.length > 0) return explicitlyFeatured;
+    const anyVideos = published.filter(item => this.isVideoItem(item));
+    return anyVideos.length > 0 ? [anyVideos[0]] : published.slice(0, 1);
+  });
+
+  activeFeaturedVideo = computed<GalleryImage | null>(() => {
+    const list = this.featuredVideos();
+    if (list.length === 0) return null;
+    return list[this.activeFeaturedIndex() % list.length] ?? list[0];
+  });
+
+  filteredGalleryItems = computed(() => {
+    const category = this.selectedCategory();
+    const items = this.publishedItems();
+    if (category === 'All') return items;
+    return items.filter(item => item.category === category);
+  });
+
+  publishedTestimonials = computed<TestimonialItem[]>(() =>
+    this.socialProof().testimonials.filter(t => t.is_published !== false)
+  );
+
+  activeTestimonial = computed<TestimonialItem | null>(() => {
+    const list = this.publishedTestimonials();
+    if (list.length === 0) return null;
+    return list[this.activeTestimonialIndex() % list.length] ?? list[0];
+  });
+
+  partnerMarqueeItems = computed(() => {
+    const list = this.socialProof().partners;
+    return list.length > 0 ? [...list, ...list] : [];
+  });
 
   currentMonth = signal(new Date());
 
@@ -77,13 +148,12 @@ export class Home implements OnInit, AfterViewInit {
     const start = new Date(date.getFullYear(), date.getMonth(), 1);
     const end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
     const dates = [];
-    
-    // Padding start of month
+
     const firstDay = start.getDay();
     for (let i = 0; i < firstDay; i++) {
       dates.push(null);
     }
-    
+
     for (let i = 1; i <= end.getDate(); i++) {
       dates.push(new Date(date.getFullYear(), date.getMonth(), i, 0, 0, 0, 0));
     }
@@ -112,41 +182,32 @@ export class Home implements OnInit, AfterViewInit {
       const scrollProgress = document.getElementById('scroll-progress');
       if (scrollProgress) {
         const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = (window.scrollY / totalHeight) * 100;
+        const progress = totalHeight > 0 ? (window.scrollY / totalHeight) * 100 : 0;
         scrollProgress.style.width = `${progress}%`;
       }
     }
   }
 
-  galleryImages = signal<GalleryImage[]>([
-    { url: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=1200&auto=format&fit=crop', title: 'Top Wedding Emcee Delhi NCR' },
-    { url: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=1200&auto=format&fit=crop', title: 'Professional Corporate Anchor India' },
-    { url: 'https://images.unsplash.com/photo-1505236858219-8359eb29e329?q=80&w=1200&auto=format&fit=crop', title: 'Luxury Event Host Mumbai' },
-    { url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop', title: 'Live Show Presenter Bangalore' },
-    { url: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=1200&auto=format&fit=crop', title: 'Destination Wedding Anchor India' },
-    { url: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=1200&auto=format&fit=crop', title: 'Gala Dinner Showcase Delhi' }
-  ]);
-
   milestones = [
-    { 
-      metric: '12+', 
-      label: 'Years of Magic', 
+    {
+      metric: '12+',
+      label: 'Years of Magic',
       desc: 'A decade of defining luxury standards across the globe with precision and grace.',
       icon: 'favorite',
       color: 'text-rose-500',
       num: '01'
     },
-    { 
-      metric: '1000+', 
-      label: 'Corporate Milestones', 
+    {
+      metric: '1000+',
+      label: 'Corporate Milestones',
       desc: 'Precision and professionalism for global brands and international summits.',
       icon: 'work',
       color: 'text-amber-500',
       num: '02'
     },
-    { 
-      metric: '500+', 
-      label: 'Grand Live Spectacles', 
+    {
+      metric: '500+',
+      label: 'Grand Live Spectacles',
       desc: 'Unstoppable energy for massive crowds and televised spectacles.',
       icon: 'thunderstorm',
       color: 'text-sky-400',
@@ -161,23 +222,26 @@ export class Home implements OnInit, AfterViewInit {
   ];
 
   ngOnInit() {
+    this.loadLocalGalleryOverrides();
     this.fetchBookings();
-    
-    // Set current month to the start of the required period if it's before that
+    this.loadSocialProof();
+
     const now = new Date();
     if (now.getFullYear() < 2026) {
-      this.currentMonth.set(new Date(2026, 3, 1)); // April 2026
+      this.currentMonth.set(new Date(2026, 3, 1));
     }
+  }
+
+  private async loadSocialProof() {
+    if (!this.isBrowser) return;
+    this.socialProof.set(readLocalSocialProof());
+    const bundle = await loadSocialProofBundle();
+    this.socialProof.set(bundle);
   }
 
   ngAfterViewInit() {
     if (this.isBrowser) {
       this.initLuxuryAnimations();
-      
-      // Auto-play carousel
-      setInterval(() => {
-        this.nextCarousel();
-      }, 6000);
 
       const hasOnboarded = localStorage.getItem('onboarded');
       if (!hasOnboarded) {
@@ -186,40 +250,95 @@ export class Home implements OnInit, AfterViewInit {
     }
   }
 
+  ngOnDestroy() {
+    this.inViewCleanups.forEach(stop => stop());
+    this.inViewCleanups = [];
+  }
+
+  private loadLocalGalleryOverrides() {
+    if (!this.isBrowser) return;
+    try {
+      const raw = localStorage.getItem(GALLERY_LOCAL_ITEMS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as GalleryImage[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this.galleryImages.set(parsed.map((item, idx) => enrichGalleryItem(item, idx)));
+          return;
+        }
+      }
+      this.galleryImages.set(DEFAULT_GALLERY_ITEMS.map((item, idx) => enrichGalleryItem(item, idx)));
+    } catch {
+      this.galleryImages.set(DEFAULT_GALLERY_ITEMS);
+    }
+  }
+
   private initLuxuryAnimations() {
-    // Elegant reveal for Hero
-    animate(
-      '.luxury-reveal',
-      { opacity: [0, 1], y: [40, 0] },
-      { duration: 1.5, ease: [0.22, 1, 0.36, 1], delay: 0.5 }
-    );
-
-    // Staggered reveal for Milestones
-    inView('#milestones', (element) => {
+    const heroTargets = document.querySelectorAll('.luxury-reveal');
+    if (heroTargets.length > 0) {
       animate(
-        element.querySelectorAll('.milestone-card'),
-        { opacity: [0, 1], y: [30, 0] },
-        { delay: stagger(0.15), duration: 0.8, ease: 'easeOut' }
+        heroTargets,
+        { opacity: [0, 1], y: [40, 0] },
+        { duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.4 }
       );
-    });
+    }
 
-    // Elegant reveal for Gallery Items
-    inView('#gallery-grid', (element) => {
-      animate(
-        element.querySelectorAll('.gallery-item'),
-        { opacity: [0, 1], scale: [0.98, 1] },
-        { delay: stagger(0.1), duration: 0.8 }
+    if (document.querySelector('#spotlight')) {
+      this.inViewCleanups.push(
+        inView('#spotlight', (element) => {
+          animate(
+            element,
+            { opacity: [0.3, 1], y: [24, 0] },
+            { duration: 0.75, ease: 'easeOut' }
+          );
+        })
       );
-    });
+    }
 
-    // Set visibility signals for other sections
-    inView('#services', () => {
-      this.servicesVisible.set(true);
-    });
+    if (document.querySelector('#milestones')) {
+      this.inViewCleanups.push(
+        inView('#milestones', (element) => {
+          const cards = element.querySelectorAll('.milestone-card');
+          if (cards.length > 0) {
+            animate(
+              cards,
+              { opacity: [0, 1], y: [30, 0] },
+              { delay: stagger(0.15), duration: 0.8, ease: 'easeOut' }
+            );
+          }
+        })
+      );
+    }
 
-    inView('#events', () => {
-      this.timelineVisible.set(true);
-    });
+    if (document.querySelector('#gallery-grid')) {
+      this.inViewCleanups.push(
+        inView('#gallery-grid', (element) => {
+          const cards = element.querySelectorAll('.gallery-card');
+          if (cards.length > 0) {
+            animate(
+              cards,
+              { opacity: [0, 1], y: [20, 0] },
+              { delay: stagger(0.08), duration: 0.6, ease: 'easeOut' }
+            );
+          }
+        })
+      );
+    }
+
+    if (document.querySelector('#services')) {
+      this.inViewCleanups.push(
+        inView('#services', () => {
+          this.servicesVisible.set(true);
+        })
+      );
+    }
+
+    if (document.querySelector('#events')) {
+      this.inViewCleanups.push(
+        inView('#events', () => {
+          this.timelineVisible.set(true);
+        })
+      );
+    }
   }
 
   async fetchBookings() {
@@ -227,31 +346,33 @@ export class Home implements OnInit, AfterViewInit {
       this.dbStatus.set('disconnected');
       return;
     }
-    
+
     this.dbStatus.set('connecting');
-    
-    // Fetch bookings
+
     const bookingsPromise = supabase
       .from('bookings')
       .select('event_date, status');
-    
-    // Fetch Gallery
+
     const galleryPromise = supabase
       .from('gallery_images')
       .select('*')
       .order('display_order', { ascending: true });
 
     const [bookingsRes, galleryRes] = await Promise.all([bookingsPromise, galleryPromise]);
-    
+
     if (bookingsRes.error || galleryRes.error) {
       console.error('Supabase connection error:', bookingsRes.error || galleryRes.error);
-      this.dbStatus.set('connected'); // Technically connected but maybe table missing
+      this.dbStatus.set('connected');
     } else {
       this.dbStatus.set('connected');
       if (bookingsRes.data) this.bookings.set(bookingsRes.data as Booking[]);
-      // Even if empty, we should sync with database to clear hardcoded ones
-      if (galleryRes.data) {
-        this.galleryImages.set(galleryRes.data as GalleryImage[]);
+      if (galleryRes.data && galleryRes.data.length > 0) {
+        const dbItems = (galleryRes.data as GalleryImage[])
+          .filter(item => item.url && !item.url.includes('images.unsplash.com') && !isInstagramUrl(item.url))
+          .map((item, idx) => enrichGalleryItem(item, idx));
+        if (dbItems.length > 0) {
+          this.galleryImages.set(dbItems);
+        }
       }
     }
   }
@@ -262,61 +383,9 @@ export class Home implements OnInit, AfterViewInit {
     }
   }
 
-  setupIntersectionObserver() {
-    if (!this.isBrowser) return;
-
-    const observerOptions = { threshold: 0.1 };
-
-    const timelineObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          this.timelineVisible.set(true);
-          timelineObserver.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const blueprintObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          this.blueprintVisible.set(true);
-          blueprintObserver.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const servicesObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          this.servicesVisible.set(true);
-          servicesObserver.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const timeline = document.querySelector('#events');
-    const blueprint = document.querySelector('#milestones');
-    const services = document.querySelector('#services');
-
-    if (timeline) timelineObserver.observe(timeline);
-    if (blueprint) blueprintObserver.observe(blueprint);
-    if (services) servicesObserver.observe(services);
-  }
-
-  animateHero() {
-    if (!this.isBrowser) return;
-    animate(
-      '.hero-content > *',
-      { opacity: [0, 1], y: [20, 0] },
-      { delay: stagger(0.2), duration: 1, ease: 'easeOut' }
-    );
-  }
-
   prevMonth() {
     const d = this.currentMonth();
     const newMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-    
-    // Prevent going back before April 2026 as per user request
     if (newMonth < new Date(2026, 3, 1)) return;
     this.currentMonth.set(newMonth);
   }
@@ -324,20 +393,16 @@ export class Home implements OnInit, AfterViewInit {
   nextMonth() {
     const d = this.currentMonth();
     const newMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-    
-    // Limit to 2027 as requested
     if (newMonth > new Date(2027, 11, 1)) return;
     this.currentMonth.set(newMonth);
   }
 
   getDateStatus(date: Date | null) {
     if (!date) return '';
-    
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // The incoming date is already UTC-ish from datesInMonth computed
-    // but let's ensure we compare correctly
     const checkDate = new Date(date);
     checkDate.setHours(0, 0, 0, 0);
 
@@ -359,40 +424,26 @@ export class Home implements OnInit, AfterViewInit {
   }
 
   async submitBooking() {
-    console.log('Submit Booking initiated. Form valid:', this.bookingForm.valid);
-    
     if (!supabase) {
-      console.error('Supabase instance is null');
       alert('Database connection not configured. Please check your environment variables.');
       return;
     }
 
     if (this.bookingForm.invalid) {
-      console.warn('Form validation failed:', this.bookingForm.errors);
-      // Log individual field errors
-      Object.keys(this.bookingForm.controls).forEach(key => {
-        const controlErrors = this.bookingForm.get(key)?.errors;
-        if (controlErrors) {
-          console.log(`Field ${key} has errors:`, controlErrors);
-        }
-      });
       alert('Please fill all required fields correctly. Check the form for red highlights.');
       this.bookingForm.markAllAsTouched();
       return;
     }
 
     const date = this.selectedDate();
-    if (!date) {
-      console.warn('No date selected');
-      return;
-    }
+    if (!date) return;
     const dateStr = this.formatDate(date);
 
     this.isSubmitting.set(true);
 
     try {
       const formValue = this.bookingForm.value;
-      const newBooking: any = {
+      const newBooking: Booking = {
         name: formValue.name,
         phone: formValue.phone,
         event_type: formValue.event_type,
@@ -401,14 +452,11 @@ export class Home implements OnInit, AfterViewInit {
         status: 'booked'
       };
 
-      console.log('Sending payload to Supabase:', newBooking);
-
       const { error } = await supabase
         .from('bookings')
         .insert([newBooking]);
 
       if (!error) {
-        console.log('Booking successful:', newBooking);
         this.isBookingModalOpen.set(false);
         this.bookingForm.reset({ event_type: this.bookingForm.value.event_type });
         this.isSuccessModalOpen.set(true);
@@ -416,9 +464,9 @@ export class Home implements OnInit, AfterViewInit {
         setTimeout(() => this.isSuccessModalOpen.set(false), 4000);
       } else {
         console.error('Supabase booking error:', error);
-        alert(`Booking Error: ${error.message}\n\nHint: Ensure you have run the provided SQL in Supabase.`);
+        alert(`Booking Error: ${error.message}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Unexpected submission error:', err);
       alert('An unexpected error occurred. Please try again later.');
     } finally {
@@ -426,21 +474,192 @@ export class Home implements OnInit, AfterViewInit {
     }
   }
 
-  openLightbox(url: string) {
-    this.activeImage.set(url);
+  // Video & Gallery Helpers
+  isVideoItem(item: GalleryImage | null | undefined): boolean {
+    if (!item) return false;
+    return item.media_type === 'video' || isVideoUrl(item.url);
+  }
+
+  getThumbnailUrl(item: GalleryImage | null | undefined): string {
+    const fallback = '/assets/aistudio/SaveClip.App_566496378_18432364318096612_2417298489100050349_n__2__8b1d81ec.jpg';
+    if (!item) return fallback;
+    return item.thumbnail_url || (this.isVideoItem(item) ? fallback : item.url);
+  }
+
+  setCategory(category: string) {
+    this.selectedCategory.set(category);
+  }
+
+  setFeaturedIndex(index: number) {
+    this.activeFeaturedIndex.set(index);
+  }
+
+  pauseOtherVideos(except?: HTMLVideoElement) {
+    if (!this.isBrowser) return;
+    const allVideos = document.querySelectorAll('video');
+    allVideos.forEach(vid => {
+      if (vid !== except && !vid.paused) {
+        vid.pause();
+      }
+    });
+  }
+
+  onInlineVideoPlay(event: Event) {
+    const vid = event.target as HTMLVideoElement;
+    if (vid) {
+      this.pauseOtherVideos(vid);
+    }
+  }
+
+  openLightbox(item: GalleryImage) {
+    this.pauseOtherVideos();
+    this.activeMedia.set(item);
+    this.lightboxCurrentTime.set(0);
+    this.lightboxDuration.set(0);
+    this.isLightboxError.set(false);
+    this.isLightboxPlaying.set(false);
+    this.isLightboxLoading.set(this.isVideoItem(item));
     this.isLightboxOpen.set(true);
+
+    if (this.isBrowser && this.isVideoItem(item)) {
+      setTimeout(() => {
+        const video = this.lightboxVideoEl?.nativeElement;
+        if (video) {
+          this.pauseOtherVideos(video);
+          video.muted = this.isLightboxMuted();
+          video.play()
+            .then(() => {
+              this.isLightboxPlaying.set(true);
+              this.isLightboxLoading.set(false);
+            })
+            .catch(() => {
+              this.isLightboxLoading.set(false);
+              this.isLightboxPlaying.set(false);
+            });
+        }
+      }, 60);
+    }
   }
 
-  nextCarousel() {
-    this.currentCarouselIndex.update(i => (i + 1) % this.carouselImages.length);
+  closeLightbox() {
+    const video = this.lightboxVideoEl?.nativeElement;
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    this.isLightboxPlaying.set(false);
+    this.isLightboxLoading.set(false);
+    this.isLightboxError.set(false);
+    this.isLightboxOpen.set(false);
+    this.activeMedia.set(null);
   }
 
-  prevCarousel() {
-    this.currentCarouselIndex.update(i => (i - 1 + this.carouselImages.length) % this.carouselImages.length);
+  nextLightboxItem() {
+    const items = this.filteredGalleryItems();
+    const current = this.activeMedia();
+    if (!items.length || !current) return;
+    const idx = items.findIndex(i => (i.id && i.id === current.id) || i.url === current.url);
+    const nextIdx = idx === -1 ? 0 : (idx + 1) % items.length;
+    this.openLightbox(items[nextIdx]);
   }
 
-  setCarousel(index: number) {
-    this.currentCarouselIndex.set(index);
+  prevLightboxItem() {
+    const items = this.filteredGalleryItems();
+    const current = this.activeMedia();
+    if (!items.length || !current) return;
+    const idx = items.findIndex(i => (i.id && i.id === current.id) || i.url === current.url);
+    const prevIdx = idx === -1 ? 0 : (idx - 1 + items.length) % items.length;
+    this.openLightbox(items[prevIdx]);
+  }
+
+  toggleLightboxPlay() {
+    const video = this.lightboxVideoEl?.nativeElement;
+    if (!video) return;
+    if (video.paused) {
+      this.pauseOtherVideos(video);
+      video.play()
+        .then(() => this.isLightboxPlaying.set(true))
+        .catch(() => this.isLightboxPlaying.set(false));
+    } else {
+      video.pause();
+      this.isLightboxPlaying.set(false);
+    }
+  }
+
+  toggleLightboxMute() {
+    const nextMuted = !this.isLightboxMuted();
+    this.isLightboxMuted.set(nextMuted);
+    const video = this.lightboxVideoEl?.nativeElement;
+    if (video) {
+      video.muted = nextMuted;
+    }
+  }
+
+  seekLightboxVideo(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const video = this.lightboxVideoEl?.nativeElement;
+    const time = Number(input?.value ?? 0);
+    if (video && Number.isFinite(time)) {
+      video.currentTime = time;
+      this.lightboxCurrentTime.set(time);
+    }
+  }
+
+  toggleLightboxFullscreen() {
+    if (!this.isBrowser) return;
+    const container = this.lightboxPlayerBox?.nativeElement ?? this.lightboxVideoEl?.nativeElement;
+    if (!container) return;
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {
+        this.isLightboxOpen.set(true);
+      });
+    } else if (container.requestFullscreen) {
+      container.requestFullscreen().catch(() => {
+        const video = this.lightboxVideoEl?.nativeElement as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
+        video?.webkitEnterFullscreen?.();
+      });
+    }
+  }
+
+  onLightboxVideoWaiting() {
+    this.isLightboxLoading.set(true);
+  }
+
+  onLightboxVideoCanPlay() {
+    this.isLightboxLoading.set(false);
+    this.isLightboxError.set(false);
+  }
+
+  onLightboxVideoLoadedMetadata(event: Event) {
+    const video = event.target as HTMLVideoElement;
+    if (video && Number.isFinite(video.duration)) {
+      this.lightboxDuration.set(video.duration);
+    }
+    this.isLightboxLoading.set(false);
+  }
+
+  onLightboxVideoTimeUpdate(event: Event) {
+    const video = event.target as HTMLVideoElement;
+    if (!video) return;
+    this.lightboxCurrentTime.set(video.currentTime || 0);
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      this.lightboxDuration.set(video.duration);
+    }
+  }
+
+  onLightboxVideoError() {
+    this.isLightboxLoading.set(false);
+    this.isLightboxPlaying.set(false);
+    this.isLightboxError.set(true);
+  }
+
+  formatMediaTime(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${String(secs).padStart(2, '0')}`;
   }
 
   closeOnboarding() {
@@ -449,5 +668,54 @@ export class Home implements OnInit, AfterViewInit {
     }
     this.isHabitModalOpen.set(false);
   }
-}
 
+  // Testimonials & Voice Intro Controls
+  setTestimonialIndex(index: number) {
+    this.activeTestimonialIndex.set(index);
+  }
+
+  prevTestimonial() {
+    const len = this.publishedTestimonials().length;
+    if (len < 2) return;
+    this.activeTestimonialIndex.set((this.activeTestimonialIndex() - 1 + len) % len);
+  }
+
+  nextTestimonial() {
+    const len = this.publishedTestimonials().length;
+    if (len < 2) return;
+    this.activeTestimonialIndex.set((this.activeTestimonialIndex() + 1) % len);
+  }
+
+  starArray(rating: number): number[] {
+    const clamped = Math.max(1, Math.min(5, Math.round(rating || 5)));
+    return Array.from({ length: clamped }, (_, i) => i);
+  }
+
+  toggleVoiceIntro() {
+    if (!this.isBrowser) return;
+    const url = this.socialProof().voiceIntro.audio_url?.trim();
+    if (!url) {
+      this.voiceNotice.set('Voice welcome note can be uploaded inside the Admin Portal → Social Proof & Voice.');
+      setTimeout(() => this.voiceNotice.set(null), 5000);
+      return;
+    }
+
+    const audio = this.voiceAudioEl?.nativeElement;
+    if (!audio) return;
+
+    this.voiceNotice.set(null);
+    if (audio.paused) {
+      this.pauseOtherVideos();
+      audio.play().catch(() => {
+        this.isVoicePlaying.set(false);
+        this.voiceNotice.set('Unable to play the audio file. Please verify the clip in Admin Portal.');
+      });
+    } else {
+      audio.pause();
+    }
+  }
+
+  onVoiceEnded() {
+    this.isVoicePlaying.set(false);
+  }
+}

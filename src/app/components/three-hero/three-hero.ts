@@ -275,9 +275,10 @@ export class ThreeHero implements OnInit, OnDestroy {
         }
 
         // Help GC
-        (this.renderer as any) = null;
-        (this.scene as any) = null;
-        (this.camera as any) = null;
+        const cleanup = this as unknown as Record<string, unknown>;
+        cleanup['renderer'] = null;
+        cleanup['scene'] = null;
+        cleanup['camera'] = null;
       }
     }
   }

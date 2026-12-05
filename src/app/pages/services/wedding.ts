@@ -21,9 +21,10 @@ import { RouterLink } from '@angular/router';
           <!-- Image Section -->
           <div class="relative group order-2 lg:order-1">
             <div class="absolute -inset-4 bg-gold/10 rounded-3xl blur-2xl group-hover:bg-gold/20 transition-all duration-700"></div>
-            <img src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop" 
-                 alt="Luxury Wedding Anchor" 
-                 class="relative rounded-3xl w-full h-[600px] object-cover border border-white/10 shadow-2xl">
+            <img src="/assets/aistudio/SaveClip.App_615912455_1205194457800961_6139629236464881795_n__1__b9df9fd8.jpg"
+                 alt="Diksha Chaudhary - Luxury Wedding Anchor"
+                 referrerPolicy="no-referrer"
+                 class="relative rounded-3xl w-full h-[600px] object-cover object-top border border-white/10 shadow-2xl">
             <div class="absolute bottom-8 right-8 glass-morphism p-6 rounded-2xl border border-gold/30 max-w-xs">
               <div class="text-gold text-xs uppercase tracking-widest mb-2 font-bold italic">Latest Tagline</div>
               <p class="text-white font-serif text-xl italic">“Turning Moments into Timeless Memories”</p>

@@ -21,9 +21,10 @@ import { RouterLink } from '@angular/router';
           <!-- Image Section -->
           <div class="relative group order-2 lg:order-1">
             <div class="absolute -inset-4 bg-white/5 rounded-3xl blur-2xl group-hover:bg-white/10 transition-all duration-700"></div>
-            <img src="https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=1200&auto=format&fit=crop" 
-                 alt="Corporate Excellence Anchor" 
-                 class="relative rounded-3xl w-full h-[600px] object-cover border border-white/10 shadow-2xl grayscale hover:grayscale-0 transition-all duration-1000">
+            <img src="/assets/aistudio/SaveClip.App_619231133_880155954733363_3631191840462281792_n_b09b1bf4.jpg"
+                 alt="Diksha Chaudhary - Corporate Excellence Anchor"
+                 referrerPolicy="no-referrer"
+                 class="relative rounded-3xl w-full h-[600px] object-cover object-top border border-white/10 shadow-2xl grayscale hover:grayscale-0 transition-all duration-1000">
             <div class="absolute bottom-8 right-8 glass-morphism p-6 rounded-2xl border border-white/30 max-w-xs">
               <div class="text-white text-[10px] uppercase tracking-widest mb-2 font-black opacity-50">Core Philosophy</div>
               <p class="text-white font-serif text-xl italic uppercase tracking-tighter">“Precision. Presence. Performance.”</p>

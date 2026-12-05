@@ -21,9 +21,10 @@ import { RouterLink } from '@angular/router';
           <!-- Image Section -->
           <div class="relative group order-2 lg:order-1">
             <div class="absolute -inset-4 bg-gold/20 rounded-3xl blur-2xl group-hover:bg-gold/30 transition-all duration-700"></div>
-            <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=1200&auto=format&fit=crop" 
-                 alt="High Energy Live Shows" 
-                 class="relative rounded-3xl w-full h-[600px] object-cover border border-white/10 shadow-2xl group-hover:scale-[1.02] transition-transform duration-700">
+            <img src="/assets/aistudio/SaveClip.App_566496378_18432364318096612_2417298489100050349_n__2__8b1d81ec.jpg"
+                 alt="Diksha Chaudhary - High Energy Live Shows"
+                 referrerPolicy="no-referrer"
+                 class="relative rounded-3xl w-full h-[600px] object-cover object-top border border-white/10 shadow-2xl group-hover:scale-[1.02] transition-transform duration-700">
             <div class="absolute bottom-8 right-8 glass-morphism p-6 rounded-2xl border border-gold/30 max-w-xs animate-bounce">
               <div class="text-gold text-[10px] uppercase tracking-widest mb-2 font-black">Stage Vibe</div>
               <p class="text-white font-serif text-xl italic">“Feel the Energy. Live the Moment.”</p>
