@@ -21,8 +21,10 @@ import {
   PartnerHighlight,
   SocialProofBundle,
   TestimonialItem,
+  deleteServerVoiceFile,
   loadSocialProofBundle,
-  saveSocialProofBundle
+  saveSocialProofBundle,
+  uploadVoiceFileToServer
 } from '../../data/social-proof';
 
 @Component({
@@ -739,11 +741,17 @@ export class Admin implements OnInit {
   private async persistSocialProof(updated: SocialProofBundle, successMsg: string) {
     this.socialProof.set(updated);
     const mode = await saveSocialProofBundle(updated);
+    const locationLabel =
+      mode === 'supabase'
+        ? 'saved to cloud server'
+        : mode === 'server'
+          ? 'saved to server'
+          : 'saved locally (server unreachable)';
     this.socialStatus.set({
-      msg: mode === 'remote' ? `${successMsg} (synced to database)` : `${successMsg} (saved locally for this browser)`,
-      type: 'success'
+      msg: `${successMsg} (${locationLabel})`,
+      type: mode === 'local' ? 'error' : 'success'
     });
-    setTimeout(() => this.socialStatus.set(null), 4000);
+    setTimeout(() => this.socialStatus.set(null), 5000);
   }
 
   updateTestimonialField<K extends keyof Omit<TestimonialItem, 'id'>>(field: K, value: Omit<TestimonialItem, 'id'>[K]) {
@@ -916,46 +924,31 @@ export class Admin implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
 
+    if (file.size > 15 * 1024 * 1024) {
+      this.socialStatus.set({
+        msg: 'Audio file is larger than 15 MB. Please upload a shorter MP3/M4A clip.',
+        type: 'error'
+      });
+      input.value = '';
+      return;
+    }
+
     this.isUploadingVoice.set(true);
     this.socialStatus.set(null);
 
     try {
-      if (supabase) {
-        const ext = file.name.split('.').pop() || 'mp3';
-        const filePath = `voice-intro-${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from('gallery')
-          .upload(filePath, file, { upsert: true, contentType: file.type || 'audio/mpeg' });
-
-        if (!uploadError) {
-          const { data } = supabase.storage.from('gallery').getPublicUrl(filePath);
-          if (data?.publicUrl) {
-            this.updateVoiceField('audio_url', data.publicUrl);
-            await this.persistSocialProof(this.socialProof(), 'Voice intro uploaded.');
-            return;
-          }
-        }
-      }
-
-      if (file.size > 3.5 * 1024 * 1024) {
-        this.socialStatus.set({
-          msg: 'Audio file exceeds 3.5 MB for local browser storage. Please use a shorter MP3 clip or paste a hosted URL.',
-          type: 'error'
-        });
-        return;
-      }
-
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Failed to read audio file'));
-        reader.readAsDataURL(file);
+      const { url, storage } = await uploadVoiceFileToServer(file);
+      this.updateVoiceField('audio_url', url);
+      await this.persistSocialProof(
+        this.socialProof(),
+        storage === 'supabase' ? 'Voice intro uploaded to Supabase Storage.' : 'Voice intro uploaded to server.'
+      );
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? err.message : 'Upload failed';
+      this.socialStatus.set({
+        msg: `Could not save audio to server: ${reason}`,
+        type: 'error'
       });
-
-      this.updateVoiceField('audio_url', dataUrl);
-      await this.persistSocialProof(this.socialProof(), 'Voice intro clip saved.');
-    } catch {
-      this.socialStatus.set({ msg: 'Could not upload audio clip. Try an MP3/M4A file or direct URL.', type: 'error' });
     } finally {
       this.isUploadingVoice.set(false);
       input.value = '';
@@ -963,8 +956,9 @@ export class Admin implements OnInit {
   }
 
   async clearVoiceAudio() {
+    await deleteServerVoiceFile();
     this.updateVoiceField('audio_url', '');
-    await this.persistSocialProof(this.socialProof(), 'Voice intro audio cleared.');
+    await this.persistSocialProof(this.socialProof(), 'Voice intro audio removed.');
   }
 
   async resetSocialProofDefaults() {

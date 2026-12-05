@@ -147,50 +147,190 @@ export function writeLocalSocialProof(bundle: SocialProofBundle): void {
   }
 }
 
+function mergeBundle(partial: Partial<SocialProofBundle>, fallback: SocialProofBundle): SocialProofBundle {
+  return {
+    testimonials: Array.isArray(partial.testimonials) ? partial.testimonials : fallback.testimonials,
+    partners: Array.isArray(partial.partners) ? partial.partners : fallback.partners,
+    awards: Array.isArray(partial.awards) ? partial.awards : fallback.awards,
+    voiceIntro: partial.voiceIntro
+      ? { ...DEFAULT_SOCIAL_PROOF.voiceIntro, ...partial.voiceIntro }
+      : fallback.voiceIntro
+  };
+}
+
+const SUPABASE_CONFIG_PATH = 'config/social-proof.json';
+
 export async function loadSocialProofBundle(): Promise<SocialProofBundle> {
   const local = readLocalSocialProof();
-  if (!supabase) return local;
 
-  try {
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('value')
-      .eq('key', 'social_proof')
-      .maybeSingle();
-
-    if (!error && data && (data as { value?: Partial<SocialProofBundle> }).value) {
-      const remote = (data as { value: Partial<SocialProofBundle> }).value;
-      const merged: SocialProofBundle = {
-        testimonials: Array.isArray(remote.testimonials) ? remote.testimonials : local.testimonials,
-        partners: Array.isArray(remote.partners) ? remote.partners : local.partners,
-        awards: Array.isArray(remote.awards) ? remote.awards : local.awards,
-        voiceIntro: remote.voiceIntro
-          ? { ...DEFAULT_SOCIAL_PROOF.voiceIntro, ...remote.voiceIntro }
-          : local.voiceIntro
-      };
-      writeLocalSocialProof(merged);
-      return merged;
+  // 1. Express server persistent storage (authoritative on Node / AI Studio server)
+  if (typeof window !== 'undefined') {
+    try {
+      const resp = await fetch('/api/social-proof', { cache: 'no-store' });
+      if (resp.ok) {
+        const serverData = (await resp.json()) as Partial<SocialProofBundle>;
+        const merged = mergeBundle(serverData, local);
+        writeLocalSocialProof(merged);
+        return merged;
+      }
+    } catch {
+      // Server API unavailable (e.g., static deploy); fall through to Supabase
     }
-  } catch {
-    // Optional remote table not provisioned yet; use local store cleanly
+  }
+
+  // 2. Supabase (site_settings table OR gallery/config/social-proof.json)
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'social_proof')
+        .maybeSingle();
+
+      if (!error && data && (data as { value?: Partial<SocialProofBundle> }).value) {
+        const merged = mergeBundle((data as { value: Partial<SocialProofBundle> }).value, local);
+        writeLocalSocialProof(merged);
+        return merged;
+      }
+    } catch {
+      // Optional table not provisioned yet
+    }
+
+    try {
+      const { data: pub } = supabase.storage.from('gallery').getPublicUrl(SUPABASE_CONFIG_PATH);
+      if (pub?.publicUrl) {
+        const resp = await fetch(`${pub.publicUrl}?t=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const remoteJson = (await resp.json()) as Partial<SocialProofBundle>;
+          const merged = mergeBundle(remoteJson, local);
+          writeLocalSocialProof(merged);
+          return merged;
+        }
+      }
+    } catch {
+      // Config file not uploaded yet
+    }
   }
 
   return local;
 }
 
-export async function saveSocialProofBundle(bundle: SocialProofBundle): Promise<'remote' | 'local'> {
+export type SaveDestination = 'server' | 'supabase' | 'local';
+
+export async function saveSocialProofBundle(bundle: SocialProofBundle): Promise<SaveDestination> {
   writeLocalSocialProof(bundle);
-  if (!supabase) return 'local';
 
-  try {
-    const { error } = await supabase
-      .from('site_settings')
-      .upsert({ key: 'social_proof', value: bundle } as never, { onConflict: 'key' });
+  let savedToSupabase = false;
+  let savedToServer = false;
 
-    if (!error) return 'remote';
-  } catch {
-    // Fallback to localStorage seamlessly
+  // 1. Save to Express server disk
+  if (typeof window !== 'undefined') {
+    try {
+      const resp = await fetch('/api/social-proof', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-session': localStorage.getItem('admin_session') || ''
+        },
+        body: JSON.stringify(bundle)
+      });
+      if (resp.ok) {
+        savedToServer = true;
+      }
+    } catch {
+      // Static deploy without Express API
+    }
   }
 
+  // 2. Also sync to Supabase (table + Storage JSON) when configured
+  if (supabase) {
+    try {
+      const { error } = await supabase
+        .from('site_settings')
+        .upsert({ key: 'social_proof', value: bundle } as never, { onConflict: 'key' });
+      if (!error) savedToSupabase = true;
+    } catch {
+      // Ignore missing table
+    }
+
+    try {
+      const jsonBlob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+      const { error } = await supabase.storage
+        .from('gallery')
+        .upload(SUPABASE_CONFIG_PATH, jsonBlob, {
+          upsert: true,
+          contentType: 'application/json',
+          cacheControl: '0'
+        });
+      if (!error) savedToSupabase = true;
+    } catch {
+      // Ignore storage policy issues
+    }
+  }
+
+  if (savedToSupabase) return 'supabase';
+  if (savedToServer) return 'server';
   return 'local';
+}
+
+export async function uploadVoiceFileToServer(file: File): Promise<{ url: string; storage: 'supabase' | 'server' }> {
+  const safeExt = (file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3');
+
+  // 1. Prefer Supabase Storage if configured and permitted
+  if (supabase) {
+    try {
+      const filePath = `voice/voice-intro-${Date.now()}.${safeExt}`;
+      const { error } = await supabase.storage
+        .from('gallery')
+        .upload(filePath, file, {
+          upsert: true,
+          contentType: file.type || 'audio/mpeg'
+        });
+      if (!error) {
+        const { data } = supabase.storage.from('gallery').getPublicUrl(filePath);
+        if (data?.publicUrl) {
+          return { url: data.publicUrl, storage: 'supabase' };
+        }
+      }
+    } catch {
+      // Fall through to Express server upload
+    }
+  }
+
+  // 2. Upload directly to Express server filesystem (/api/voice-upload)
+  const resp = await fetch('/api/voice-upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'audio/mpeg',
+      'x-file-name': encodeURIComponent(file.name),
+      'x-admin-session': typeof window !== 'undefined' ? (localStorage.getItem('admin_session') || '') : ''
+    },
+    body: file
+  });
+
+  if (!resp.ok) {
+    const errBody = await resp.json().catch(() => ({ error: 'Server upload failed' })) as { error?: string };
+    throw new Error(errBody.error || `Upload failed (${resp.status})`);
+  }
+
+  const result = (await resp.json()) as { url: string };
+  if (!result.url) {
+    throw new Error('Server did not return an audio URL');
+  }
+
+  return { url: result.url, storage: 'server' };
+}
+
+export async function deleteServerVoiceFile(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    await fetch('/api/voice-file', {
+      method: 'DELETE',
+      headers: {
+        'x-admin-session': localStorage.getItem('admin_session') || ''
+      }
+    });
+  } catch {
+    // Ignore if running on static host
+  }
 }
