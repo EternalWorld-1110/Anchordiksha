@@ -103,12 +103,23 @@ export const DEFAULT_SOCIAL_PROOF: SocialProofBundle = {
     }
   ],
   voiceIntro: {
-    audio_url: '',
+    audio_url: '/assets/aistudio/ReelAudio-86216_a979a5c4.mp3',
     title: 'Hear Diksha’s Voice',
-    subtitle: '15-second personal welcome note',
+    subtitle: 'Live stage voice reel',
     enabled: true
   }
 };
+
+export const DEFAULT_VOICE_AUDIO_URL = '/assets/aistudio/ReelAudio-86216_a979a5c4.mp3';
+
+function normalizeVoiceIntro(incoming?: Partial<VoiceIntroConfig>, fallback?: VoiceIntroConfig): VoiceIntroConfig {
+  const base = fallback ?? DEFAULT_SOCIAL_PROOF.voiceIntro;
+  const merged = { ...DEFAULT_SOCIAL_PROOF.voiceIntro, ...base, ...(incoming ?? {}) };
+  return {
+    ...merged,
+    audio_url: merged.audio_url?.trim() || DEFAULT_VOICE_AUDIO_URL
+  };
+}
 
 function cloneDefaults(): SocialProofBundle {
   return {
@@ -129,9 +140,7 @@ export function readLocalSocialProof(): SocialProofBundle {
       testimonials: Array.isArray(parsed.testimonials) ? parsed.testimonials : cloneDefaults().testimonials,
       partners: Array.isArray(parsed.partners) ? parsed.partners : cloneDefaults().partners,
       awards: Array.isArray(parsed.awards) ? parsed.awards : cloneDefaults().awards,
-      voiceIntro: parsed.voiceIntro
-        ? { ...DEFAULT_SOCIAL_PROOF.voiceIntro, ...parsed.voiceIntro }
-        : { ...DEFAULT_SOCIAL_PROOF.voiceIntro }
+      voiceIntro: normalizeVoiceIntro(parsed.voiceIntro)
     };
   } catch {
     return cloneDefaults();
@@ -152,9 +161,7 @@ function mergeBundle(partial: Partial<SocialProofBundle>, fallback: SocialProofB
     testimonials: Array.isArray(partial.testimonials) ? partial.testimonials : fallback.testimonials,
     partners: Array.isArray(partial.partners) ? partial.partners : fallback.partners,
     awards: Array.isArray(partial.awards) ? partial.awards : fallback.awards,
-    voiceIntro: partial.voiceIntro
-      ? { ...DEFAULT_SOCIAL_PROOF.voiceIntro, ...partial.voiceIntro }
-      : fallback.voiceIntro
+    voiceIntro: normalizeVoiceIntro(partial.voiceIntro, fallback.voiceIntro)
   };
 }
 
